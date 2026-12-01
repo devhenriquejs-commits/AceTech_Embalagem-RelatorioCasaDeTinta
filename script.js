@@ -9,6 +9,9 @@ const VISC_LIMIT = 30;
 let reports = [];
 let activeTab = 'overview';
 let selectedColorista = '';
+let periodDateFrom = '';
+let periodDateTo = '';
+let periodTurno = 'TODOS';
 
 if (window.pdfjsLib) {
   window.pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -180,8 +183,10 @@ async function parseFR032File(file) {
 
   const dm = dataRaw.replace(/\s+/g, '').match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/);
   const dataBr = dm ? `${dm[1].padStart(2, '0')}/${dm[2].padStart(2, '0')}/${dm[3]}` : new Date().toLocaleDateString('pt-BR');
-  const mesAno = dm ? `${dm[3]}-${dm[2].padStart(2, '0')}` : new Date().toISOString().slice(0, 7);
-  const mesLabel = dm ? `${dm[2].padStart(2, '0')}/${dm[3]}` : mesAno;
+  const yr = dm ? (dm[3].length === 2 ? `20${dm[3]}` : dm[3]) : new Date().toISOString().slice(0, 4);
+  const dataIso = dm ? `${yr}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : new Date().toISOString().slice(0, 10);
+  const mesAno = dm ? `${yr}-${dm[2].padStart(2, '0')}` : new Date().toISOString().slice(0, 7);
+  const mesLabel = dm ? `${dm[2].padStart(2, '0')}/${yr}` : mesAno;
 
   const alerts = [];
   stations.forEach((s) => {
@@ -201,7 +206,7 @@ async function parseFR032File(file) {
 
   return {
     id: 'rep-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    fileName: file.name, cliente, produto, op, dataBr, mesAno, mesLabel, turno, maquina,
+    fileName: file.name, cliente, produto, op, dataBr, dataIso, mesAno, mesLabel, turno, maquina,
     colorista, observacoes, tempoAcertoMin, tempoAjusteMin,
     tempoTotalSetupMin: tempoAcertoMin + tempoAjusteMin,
     stations, alerts
@@ -304,19 +309,108 @@ function renderApp() {
       </table>
     </div>`;
 
-  const shifts = ['1º Turno', '2º Turno', '3º Turno'].map((t) => {
-    const sub = list.filter((r) => r.turno === t);
-    const avg = sub.length ? (sub.reduce((s, r) => s + r.tempoTotalSetupMin, 0) / sub.length).toFixed(1) : '0';
+  const buildShiftStats = (src) => ['1º Turno', '2º Turno', '3º Turno'].map((t) => {
+    const sub = src.filter((r) => r.turno === t);
+    const avgAcerto = sub.length ? +(sub.reduce((s, r) => s + r.tempoAcertoMin, 0) / sub.length).toFixed(1) : 0;
+    const avgSetup = sub.length ? +(sub.reduce((s, r) => s + r.tempoTotalSetupMin, 0) / sub.length).toFixed(1) : 0;
     const slow = [...sub].sort((a, b) => b.tempoTotalSetupMin - a.tempoTotalSetupMin)[0];
-    return { t, ops: sub.length, avg, slow, alerts: sub.reduce((s, r) => s + r.alerts.length, 0) };
+    const casaVals = sub.flatMap((r) => r.stations.map((st) => st.deltaCasaTinta).filter((v) => v !== null));
+    const highCasa = casaVals.filter((v) => v >= DELTA_LIMIT).length;
+    const maxCasa = casaVals.length ? Math.max(...casaVals) : 0;
+    return { t, ops: sub.length, avgAcerto, avgSetup, slow, highCasa, maxCasa, alerts: sub.reduce((s, r) => s + r.alerts.length, 0) };
   });
+
+  const buildColoristPerf = (src) => {
+    const map = new Map();
+    src.forEach((r) => {
+      const k = `${r.turno}|||${r.colorista || 'Não informado'}`;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(r);
+    });
+    const arr = [...map.entries()].map(([k, sub]) => {
+      const [turno, colorista] = k.split('|||');
+      const avgAcerto = +(sub.reduce((s, r) => s + r.tempoAcertoMin, 0) / sub.length).toFixed(1);
+      const avgSetup = +(sub.reduce((s, r) => s + r.tempoTotalSetupMin, 0) / sub.length).toFixed(1);
+      let totalC = 0, badC = 0;
+      sub.forEach((r) => r.stations.forEach((st) => {
+        if (st.deltaMaquina !== null) { totalC++; if (st.deltaMaquina >= DELTA_LIMIT) badC++; }
+        if (st.deltaCasaTinta !== null) { totalC++; if (st.deltaCasaTinta >= DELTA_LIMIT) badC++; }
+        if (st.viscosidade !== null) { totalC++; if (st.viscosidade >= VISC_LIMIT) badC++; }
+      }));
+      const conf = totalC > 0 ? +(((totalC - badC) / totalC) * 100).toFixed(1) : 100;
+      return { turno, colorista, ops: sub.length, avgAcerto, avgSetup, conf };
+    });
+    const best = [...arr].sort((a, b) => b.conf - a.conf || a.avgSetup - b.avgSetup)[0];
+    return arr.map((x) => ({ ...x, isBest: best && best.turno === x.turno && best.colorista === x.colorista }));
+  };
+
+  const renderColoristSvg = (perfs) => {
+    if (!perfs.length) return '<p style="color:var(--muted);">Sem dados de coloristas.</p>';
+    const w = Math.max(560, perfs.length * 95 + 60), h = 210, pL = 38, pB = 50, pT = 28, pH = h - pT - pB;
+    const maxM = Math.max(40, ...perfs.map((p) => p.avgSetup + 6));
+    const gW = (w - pL - 20) / perfs.length;
+    return `<div class="svg-scroll"><svg viewBox="0 0 ${w} ${h}">${perfs.map((p, i) => {
+      const cx = pL + i * gW + gW / 2, bH = (p.avgAcerto / maxM) * pH;
+      return `<rect x="${cx - 14}" y="${pT + pH - bH}" width="28" height="${Math.max(2, bH)}" rx="2" fill="${p.isBest ? '#16a34a' : '#1d4ed8'}" />` +
+        (p.isBest ? `<text x="${cx}" y="14" text-anchor="middle" font-size="9" font-weight="bold" fill="#16a34a">MELHOR GERAL</text>` : '') +
+        `<text x="${cx}" y="${pT + pH - bH - 4}" text-anchor="middle" font-size="10" font-family="monospace" fill="currentColor">${p.avgAcerto}m</text>` +
+        `<text x="${cx}" y="${pT + pH + 14}" text-anchor="middle" font-size="10" font-weight="bold" fill="currentColor">${esc(p.colorista.slice(0, 13))}</text>` +
+        `<text x="${cx}" y="${pT + pH + 27}" text-anchor="middle" font-size="9" fill="#64748b">${esc(p.turno)} (${p.conf}%)</text>`;
+    }).join('')}</svg></div>`;
+  };
+
+  const renderDeltaCasaSvg = (sh) => {
+    const w = 580, h = 200, pL = 38, pB = 45, pT = 24, pH = h - pT - pB;
+    const maxD = Math.max(6, ...sh.map((s) => s.maxCasa + 0.8));
+    const limY = pT + pH - (DELTA_LIMIT / maxD) * pH;
+    const gW = (w - pL - 20) / sh.length;
+    return `<div class="svg-scroll"><svg viewBox="0 0 ${w} ${h}">` +
+      sh.map((s, i) => {
+        const cx = pL + i * gW + gW / 2, bH = (s.maxCasa / maxD) * pH;
+        const col = s.maxCasa >= DELTA_LIMIT ? '#dc2626' : '#16a34a';
+        return `<rect x="${cx - 16}" y="${pT + pH - bH}" width="32" height="${Math.max(2, bH)}" rx="2" fill="${col}" />` +
+          `<text x="${cx}" y="${pT + pH - bH - 4}" text-anchor="middle" font-size="10" font-family="monospace" font-weight="bold" fill="currentColor">${s.maxCasa.toFixed(1)}</text>` +
+          `<text x="${cx}" y="${pT + pH + 14}" text-anchor="middle" font-size="10" font-weight="bold" fill="currentColor">${esc(s.t)}</text>` +
+          `<text x="${cx}" y="${pT + pH + 27}" text-anchor="middle" font-size="9" fill="#dc2626">${s.highCasa} saída(s) >= 3.0</text>`;
+      }).join('') +
+      `<line x1="${pL}" y1="${limY}" x2="${w - 10}" y2="${limY}" stroke="#dc2626" stroke-dasharray="5 3" />` +
+      `<text x="${w - 14}" y="${limY - 4}" text-anchor="end" font-size="9" font-family="monospace" fill="#dc2626">LIMITE &lt; 3.0</text>` +
+      `</svg></div>`;
+  };
+
+  const shifts = buildShiftStats(list);
+  const perfs = buildColoristPerf(list);
+  const machines = [...new Set(list.map((r) => r.maquina))];
+  const machineCards = machines.map((mq) => {
+    const sub = list.filter((r) => r.maquina === mq);
+    const avg = (sub.reduce((s, r) => s + r.tempoTotalSetupMin, 0) / sub.length).toFixed(1);
+    const cols = [...new Set(sub.map((r) => `${r.colorista} (${r.turno})`))].map((k) => {
+      const mList = sub.filter((r) => `${r.colorista} (${r.turno})` === k);
+      return {
+        k, ops: mList.length,
+        ac: (mList.reduce((s, r) => s + r.tempoAcertoMin, 0) / mList.length).toFixed(1),
+        aj: (mList.reduce((s, r) => s + r.tempoAjusteMin, 0) / mList.length).toFixed(1),
+        st: (mList.reduce((s, r) => s + r.tempoTotalSetupMin, 0) / mList.length).toFixed(1),
+      };
+    });
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>${esc(mq)}</strong><span class="mono">Setup Médio: <b>${avg}m</b></span>
+      </div>
+      <div class="mobile-only">${cols.map((c) => `<div class="mob-card"><b>${esc(c.k)}</b><div class="mob-grid"><div>OPs: ${c.ops}</div><div>Ac: ${c.ac}m</div><div>Aj: ${c.aj}m</div><div>Tot: ${c.st}m</div></div></div>`).join('')}</div>
+      <div class="desktop-only"><table><thead><tr><th>Colorista / Turno</th><th>OPs</th><th>Acerto</th><th>Ajuste</th><th>Setup</th></tr></thead><tbody>${cols.map((c) => `<tr><td>${esc(c.k)}</td><td class="mono">${c.ops}</td><td class="mono">${c.ac}m</td><td class="mono text-warn">${c.aj}m</td><td class="mono"><b>${c.st}m</b></td></tr>`).join('')}</tbody></table></div>
+    </div>`;
+  }).join('');
 
   tr.innerHTML = `<div class="kpi-grid">${shifts.map((s) => `
     <div class="card">
       <strong>${s.t}</strong>
-      <div style="margin-top:8px;">OPs: <b class="mono">${s.ops}</b> · Setup Médio: <b class="mono">${s.avg} min</b> · Alertas: <b class="mono text-danger">${s.alerts}</b></div>
+      <div style="margin-top:8px;">OPs: <b class="mono">${s.ops}</b> · Setup Médio: <b class="mono">${s.avgSetup} min</b> · Δ Casa &ge; 3.0: <b class="mono text-danger">${s.highCasa} (Máx ${s.maxCasa.toFixed(1)})</b></div>
       <div style="margin-top:6px;color:var(--muted);">Mais demorada: ${s.slow ? `OP ${esc(s.slow.op)} (${esc(s.slow.cliente)}) - ${s.slow.tempoTotalSetupMin}m` : '—'}</div>
-    </div>`).join('')}</div>`;
+    </div>`).join('')}</div>
+    <div class="card"><strong>Coloristas por Turno — Tempo de Acerto &amp; Melhor Desenvolvimento</strong>${renderColoristSvg(perfs)}</div>
+    <div class="card"><strong>Deltas Altos na Saída da Casa de Tinta por Turno</strong>${renderDeltaCasaSvg(shifts)}</div>
+    ${machineCards}`;
 
   const alertsHtml = list.flatMap((r) => r.alerts.map((a) => `<div class="alert-card"><strong class="${a.severidade === 'Crítico' ? 'text-danger' : 'text-warn'}">${a.severidade} · OP ${esc(r.op)} (${esc(r.turno)})</strong><div>${esc(a.msg)}</div></div>`)).join('');
   const stRows = list.flatMap((r) => r.stations.filter((s) => s.cor || s.deltaCasaTinta !== null || s.deltaMaquina !== null).map((s) => {
@@ -325,7 +419,7 @@ function renderApp() {
   })).join('');
   es.innerHTML = `
     <div class="card"><strong>Alertas Automáticos</strong><div class="alert-grid" style="margin-top:10px;">${alertsHtml || '<div class="text-ok">Nenhum alerta ativo.</div>'}</div></div>
-    <div class="card"><strong>Estações (1 a 8), Delta &lt; 3.0 e Viscosidade &lt; 30</strong><table style="margin-top:10px;"><thead><tr><th>OP</th><th>Estação</th><th>Cor</th><th>Lote</th><th>Δ Casa</th><th>Δ Máquina</th><th>Viscosidade</th></tr></thead><tbody>${stRows || '<tr><td colspan="7">Sem medições.</td></tr>'}</tbody></table></div>`;
+    <div class="card desktop-only" style="display:block;"><strong>Estações (1 a 8), Delta &lt; 3.0 e Viscosidade &lt; 30</strong><table style="margin-top:10px;"><thead><tr><th>OP</th><th>Estação</th><th>Cor</th><th>Lote</th><th>Δ Casa</th><th>Δ Máquina</th><th>Viscosidade</th></tr></thead><tbody>${stRows || '<tr><td colspan="7">Sem medições.</td></tr>'}</tbody></table></div>`;
 
   const cols = [...new Set(list.map((r) => r.colorista))];
   if (!cols.includes(selectedColorista)) selectedColorista = cols[0] || '';
@@ -342,7 +436,37 @@ function renderApp() {
       <tbody>${cList.map((r) => `<tr><td class="mono">${esc(r.op)}</td><td>${esc(r.cliente)}</td><td>${esc(r.turno)}</td><td class="mono">${r.tempoAcertoMin}m</td><td class="mono">${r.tempoAjusteMin}m</td><td>${esc(r.observacoes || '—')}</td></tr>`).join('')}</tbody></table>
     </div>`;
 
-  me.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>Relatório Mensal Consolidado</strong><button type="button" class="btn btn-blue no-print" onclick="window.print()">Imprimir Mensal</button></div><p style="color:var(--muted);">Total de OPs: ${list.length} · Alertas totais: ${totalAlerts}</p></div>`;
+  const pList = reports.filter((r) => {
+    const iso = r.dataIso || '';
+    if (periodDateFrom && iso < periodDateFrom) return false;
+    if (periodDateTo && iso > periodDateTo) return false;
+    if (periodTurno !== 'TODOS' && r.turno !== periodTurno) return false;
+    return true;
+  });
+  const pShifts = buildShiftStats(pList);
+  const pPerfs = buildColoristPerf(pList);
+  me.innerHTML = `
+    <div class="card no-print">
+      <div class="period-controls">
+        <div><label>Do dia</label><input type="date" value="${esc(periodDateFrom)}" onchange="periodDateFrom=this.value;renderApp()" /></div>
+        <div><label>Até o dia</label><input type="date" value="${esc(periodDateTo)}" onchange="periodDateTo=this.value;renderApp()" /></div>
+        <div><label>Turno para Impressão</label>
+          <select onchange="periodTurno=this.value;renderApp()">
+            <option value="TODOS" ${periodTurno === 'TODOS' ? 'selected' : ''}>Todos os Turnos</option>
+            <option value="1º Turno" ${periodTurno === '1º Turno' ? 'selected' : ''}>1º Turno</option>
+            <option value="2º Turno" ${periodTurno === '2º Turno' ? 'selected' : ''}>2º Turno</option>
+            <option value="3º Turno" ${periodTurno === '3º Turno' ? 'selected' : ''}>3º Turno</option>
+          </select>
+        </div>
+        <div><button type="button" class="btn btn-blue" style="width:100%;" onclick="window.print()">Imprimir do Período</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <strong>Relatório Consolidado por Período (${esc(periodTurno)})</strong>
+      <p style="color:var(--muted);">OPs no filtro: ${pList.length} · Período: ${periodDateFrom || 'Início'} até ${periodDateTo || 'Atual'}</p>
+      <div style="margin-top:12px;"><strong>Coloristas por Turno (Melhor Desenvolvimento)</strong>${renderColoristSvg(pPerfs)}</div>
+      <div style="margin-top:16px;"><strong>Deltas Altos da Casa de Tinta por Turno</strong>${renderDeltaCasaSvg(pShifts)}</div>
+    </div>`;
 }
 
 function openCodeModal() {

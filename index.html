@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ACETECH EMBALAGENS — Casa de Tinta · Relatório de Acertos em Máquinas</title>
-  <meta name="description" content="Sistema de leitura e análise de relatórios FR-032 da Casa de Tinta ACETECH Embalagens." />
+  <title>Relatório - Perfomance Casa de Tintas | ACETECH EMBALAGENS</title>
+  <meta name="description" content="Relatório - Perfomance Casa de Tintas: leitura e análise de relatórios FR-032 da Casa de Tinta ACETECH Embalagens." />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
+</head>
 <body>
   <div id="intro-overlay" class="intro-overlay">
     <canvas id="intro-canvas" class="intro-canvas"></canvas>
@@ -21,7 +21,7 @@
       </div>
       <h1 class="intro-title">ACETECH <span>EMBALAGENS</span></h1>
       <div class="intro-divider"></div>
-      <p class="intro-subtitle">Casa de Tinta · Relatório de Acertos em Máquinas</p>
+      <p class="intro-subtitle">Relatório - Perfomance Casa de Tintas</p>
       <div class="intro-action">
         <button type="button" class="intro-enter-btn" onclick="enterApp()">ENTRAR</button>
       </div>
@@ -50,7 +50,7 @@
 
     <div class="top-actions">
       <a href="https://devhenriquejs-commits.github.io/Menu-ComexiImpressao/" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Voltar ao Menu</a>
-      <button type="button" class="btn btn-outline" onclick="openCodeModal()">Copiar Códigos</button>
+      <button type="button" class="btn btn-outline" onclick="openTutorialModal()">Como Usar</button>
       <button type="button" id="theme-toggle-btn" class="btn btn-outline" onclick="toggleDarkMode()">Modo Escuro</button>
       <button type="button" class="btn btn-blue" onclick="document.getElementById('pdf-input').click()">Importar PDFs</button>
       <input type="file" id="pdf-input" accept=".pdf,application/pdf" multiple hidden onchange="handlePdfUpload(this.files)" />
@@ -88,23 +88,23 @@
   </main>
 
   <footer class="footer no-print">
-    <span>ACETECH EMBALAGENS · Casa de Tinta — Relatório de Acertos em Máquinas (FR-032)</span>
+    <span>ACETECH EMBALAGENS · Relatório - Perfomance Casa de Tintas (FR-032)</span>
     <span>Sistema desenvolvido por Henrique Pereira Lima</span>
   </footer>
 
-  <div id="code-modal" class="modal-backdrop no-print" style="display:none;">
+  <div id="tutorial-modal" class="modal-backdrop no-print" style="display:none;">
     <div class="modal-card">
       <div class="modal-head">
-        <strong>Copiar Códigos (index.html, script.js, style.css)</strong>
-        <button type="button" class="btn btn-outline" onclick="closeCodeModal()">Fechar</button>
+        <strong>Tutorial — Como Usar o Sistema (Relatório - Perfomance Casa de Tintas)</strong>
+        <button type="button" class="btn btn-outline" onclick="closeTutorialModal()">Fechar</button>
       </div>
-      <div class="modal-tabs">
-        <button type="button" id="code-tab-index" class="btn btn-blue" onclick="showCodeTab('index')">index.html</button>
-        <button type="button" id="code-tab-script" class="btn btn-outline" onclick="showCodeTab('script')">script.js</button>
-        <button type="button" id="code-tab-style" class="btn btn-outline" onclick="showCodeTab('style')">style.css</button>
-        <button type="button" id="copy-code-btn" class="btn btn-outline" onclick="copyModalCode()">Copiar Código</button>
+      <div style="display:flex;flex-direction:column;gap:10px;line-height:1.5;">
+        <div class="mob-card"><strong>1. Importar PDFs (FR-032):</strong> Clique em "Importar PDFs" e selecione um ou vários arquivos PDF no padrão oficial FR-032.</div>
+        <div class="mob-card"><strong>2. Delta Casa de Tinta vs. Delta Máquina:</strong> O <b>Delta Casa de Tinta</b> é o Delta com que a tinta sai da Casa de Tinta para ir para a máquina; o <b>Delta Máquina</b> é a maneira como o Delta chegou na máquina. Ambos devem ficar abaixo de 3.0 e a Viscosidade abaixo de 30.</div>
+        <div class="mob-card"><strong>3. Turnos &amp; Máquinas:</strong> Separa 1º, 2º e 3º Turno, destaca Menor Tempo e Maior Tempo nos gráficos e permite exportar o gráfico em PNG clicando em "Exportar Gráfico (PNG)".</div>
+        <div class="mob-card"><strong>4. Estações &amp; Alertas:</strong> Audita cada estação (Nº 1 a 8), alertas críticos, desperdícios e observações dos coloristas.</div>
+        <div class="mob-card"><strong>5. Impressão Individual e por Período:</strong> Imprima o relatório de um colorista ou escolha "Do dia" até "Até o dia" e o turno desejado na aba Relatório por Período.</div>
       </div>
-      <textarea id="code-textarea" class="code-textarea" readonly></textarea>
     </div>
   </div>
 

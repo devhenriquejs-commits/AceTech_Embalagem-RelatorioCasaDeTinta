@@ -144,7 +144,9 @@ th { background: var(--surface-alt); color: var(--muted); font-size: 11px; text-
 }
 
 @media print {
-  body { background: #fff !important; color: #0f172a !important; }
+  @page { size: A4 portrait; margin: 0; }
+  body { background: #fff !important; color: #0f172a !important; padding: 10mm 12mm !important; margin: 0 !important; }
+  a[href]::after { content: none !important; }
   .no-print { display: none !important; }
   .card { border: 1px solid #cbd5e1 !important; break-inside: avoid; }
   .mobile-only { display: none !important; }

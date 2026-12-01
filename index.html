@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACETECH EMBALAGENS — Casa de Tinta · Relatório de Acertos em Máquinas</title>
+  <meta name="description" content="Sistema de leitura e análise de relatórios FR-032 da Casa de Tinta ACETECH Embalagens." />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
+<body>
+  <div id="intro-overlay" class="intro-overlay">
+    <canvas id="intro-canvas" class="intro-canvas"></canvas>
+    <div class="intro-scrim"></div>
+    <div class="intro-content">
+      <div class="intro-emblem">
+        <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="6" width="52" height="52" rx="12" stroke="#F4C95D" stroke-width="2.5" />
+          <path d="M18 46L32 16L46 46H38.5L32 31.5L25.5 46H18Z" fill="#F4C95D" />
+        </svg>
+      </div>
+      <h1 class="intro-title">ACETECH <span>EMBALAGENS</span></h1>
+      <div class="intro-divider"></div>
+      <p class="intro-subtitle">Casa de Tinta · Relatório de Acertos em Máquinas</p>
+      <div class="intro-action">
+        <button type="button" class="intro-enter-btn" onclick="enterApp()">ENTRAR</button>
+      </div>
+      <p class="intro-credit">Sistema desenvolvido por Henrique Pereira Lima</p>
+    </div>
+  </div>
+
+  <header class="topbar no-print">
+    <div class="brand-area">
+      <svg class="acetech-logo" viewBox="0 0 210 48" xmlns="http://www.w3.org/2000/svg" aria-label="ACETECH EMBALAGENS">
+        <path d="M8 40L26 8L34 22L22 40H8Z" fill="#B91C1C" />
+        <path d="M26 8L44 40H32L24 25L26 8Z" fill="#DC2626" />
+        <path d="M5 35C18 28 31 28 46 35C32 32 19 32 5 35Z" fill="currentColor" />
+        <text x="52" y="29" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-style="italic" font-size="22" letter-spacing="0.5" fill="currentColor">ACETECH</text>
+        <text x="115" y="40" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="8.5" letter-spacing="2.2" fill="currentColor" opacity="0.72">EMBALAGENS</text>
+      </svg>
+    </div>
+
+    <nav class="topnav">
+      <button type="button" class="nav-tab active" data-tab="overview" onclick="switchTab('overview')">Visão Geral</button>
+      <button type="button" class="nav-tab" data-tab="turnos" onclick="switchTab('turnos')">Turnos &amp; Máquinas</button>
+      <button type="button" class="nav-tab" data-tab="estacoes" onclick="switchTab('estacoes')">Estações &amp; Alertas</button>
+      <button type="button" class="nav-tab" data-tab="coloristas" onclick="switchTab('coloristas')">Coloristas</button>
+      <button type="button" class="nav-tab" data-tab="mensal" onclick="switchTab('mensal')">Relatório Mensal</button>
+    </nav>
+
+    <div class="top-actions">
+      <a href="https://devhenriquejs-commits.github.io/Menu-ComexiImpressao/" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Voltar ao Menu</a>
+      <button type="button" class="btn btn-outline" onclick="openCodeModal()">Copiar Códigos</button>
+      <button type="button" id="theme-toggle-btn" class="btn btn-outline" onclick="toggleDarkMode()">Modo Escuro</button>
+      <button type="button" class="btn btn-blue" onclick="document.getElementById('pdf-input').click()">Importar PDFs</button>
+      <input type="file" id="pdf-input" accept=".pdf,application/pdf" multiple hidden onchange="handlePdfUpload(this.files)" />
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="filter-bar no-print">
+      <input type="text" id="filter-search" placeholder="Buscar OP, cliente, cor, lote..." oninput="renderApp()" />
+      <select id="filter-turno" onchange="renderApp()">
+        <option value="TODOS">Todos os Turnos</option>
+        <option value="1º Turno">1º Turno</option>
+        <option value="2º Turno">2º Turno</option>
+        <option value="3º Turno">3º Turno</option>
+      </select>
+      <select id="filter-colorista" onchange="renderApp()">
+        <option value="TODOS">Todos os Coloristas</option>
+      </select>
+      <select id="filter-maquina" onchange="renderApp()">
+        <option value="TODOS">Todas as Máquinas</option>
+      </select>
+      <select id="filter-mes" onchange="renderApp()">
+        <option value="TODOS">Todos os Meses</option>
+      </select>
+      <button type="button" class="btn btn-outline" onclick="clearAllReports()">Limpar PDFs</button>
+    </section>
+
+    <div id="import-feedback" class="feedback-box no-print" style="display:none;"></div>
+
+    <section id="tab-overview" class="tab-panel active"></section>
+    <section id="tab-turnos" class="tab-panel"></section>
+    <section id="tab-estacoes" class="tab-panel"></section>
+    <section id="tab-coloristas" class="tab-panel"></section>
+    <section id="tab-mensal" class="tab-panel"></section>
+  </main>
+
+  <footer class="footer no-print">
+    <span>ACETECH EMBALAGENS · Casa de Tinta — Relatório de Acertos em Máquinas (FR-032)</span>
+    <span>Sistema desenvolvido por Henrique Pereira Lima</span>
+  </footer>
+
+  <div id="code-modal" class="modal-backdrop no-print" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>Copiar Códigos (index.html, script.js, style.css)</strong>
+        <button type="button" class="btn btn-outline" onclick="closeCodeModal()">Fechar</button>
+      </div>
+      <div class="modal-tabs">
+        <button type="button" id="code-tab-index" class="btn btn-blue" onclick="showCodeTab('index')">index.html</button>
+        <button type="button" id="code-tab-script" class="btn btn-outline" onclick="showCodeTab('script')">script.js</button>
+        <button type="button" id="code-tab-style" class="btn btn-outline" onclick="showCodeTab('style')">style.css</button>
+        <button type="button" id="copy-code-btn" class="btn btn-outline" onclick="copyModalCode()">Copiar Código</button>
+      </div>
+      <textarea id="code-textarea" class="code-textarea" readonly></textarea>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

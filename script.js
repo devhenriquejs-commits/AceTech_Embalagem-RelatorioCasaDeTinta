@@ -1,4 +1,4 @@
-// ACETECH EMBALAGENS — Casa de Tinta · Relatório de Acertos em Máquinas
+// ACETECH EMBALAGENS — Relatório - Perfomance Casa de Tintas
 // Sistema desenvolvido por Henrique Pereira Lima
 
 const STORAGE_KEY = 'acetech_casa_tinta_standalone_v1';
@@ -191,10 +191,10 @@ async function parseFR032File(file) {
   const alerts = [];
   stations.forEach((s) => {
     if (s.deltaMaquina !== null && s.deltaMaquina >= DELTA_LIMIT) {
-      alerts.push({ severidade: s.deltaMaquina > DELTA_LIMIT ? 'Crítico' : 'Atenção', msg: `Estação ${s.estacao} (${s.cor || 'Tinta'}) Delta Máquina ${s.deltaMaquina} (>= 3.0)` });
+      alerts.push({ severidade: s.deltaMaquina > DELTA_LIMIT ? 'Crítico' : 'Atenção', msg: `Estação ${s.estacao} (${s.cor || 'Tinta'}) chegou na máquina com Delta Máquina ${s.deltaMaquina} (>= 3.0)` });
     }
     if (s.deltaCasaTinta !== null && s.deltaCasaTinta >= DELTA_LIMIT) {
-      alerts.push({ severidade: 'Atenção', msg: `Estação ${s.estacao} (${s.cor || 'Tinta'}) Delta Casa ${s.deltaCasaTinta} (>= 3.0)` });
+      alerts.push({ severidade: s.deltaCasaTinta > DELTA_LIMIT ? 'Crítico' : 'Atenção', msg: `Estação ${s.estacao} (${s.cor || 'Tinta'}) saiu da Casa de Tinta para a máquina com Delta ${s.deltaCasaTinta} (>= 3.0)` });
     }
     if (s.viscosidade !== null && s.viscosidade >= VISC_LIMIT) {
       alerts.push({ severidade: 'Crítico', msg: `Estação ${s.estacao} (${s.cor || 'Tinta'}) Viscosidade ${s.viscosidade}s (>= 30)` });
@@ -340,23 +340,34 @@ function renderApp() {
       const conf = totalC > 0 ? +(((totalC - badC) / totalC) * 100).toFixed(1) : 100;
       return { turno, colorista, ops: sub.length, avgAcerto, avgSetup, conf };
     });
-    const best = [...arr].sort((a, b) => b.conf - a.conf || a.avgSetup - b.avgSetup)[0];
-    return arr.map((x) => ({ ...x, isBest: best && best.turno === x.turno && best.colorista === x.colorista }));
+    const byFastest = [...arr].sort((a, b) => a.avgSetup - b.avgSetup || a.avgAcerto - b.avgAcerto);
+    const fastest = byFastest[0];
+    const slowest = byFastest.length > 1 ? byFastest[byFastest.length - 1] : null;
+    return arr.map((x) => {
+      const isFastest = Boolean(fastest && fastest.turno === x.turno && fastest.colorista === x.colorista);
+      const isSlowest = Boolean(slowest && slowest.turno === x.turno && slowest.colorista === x.colorista && !isFastest);
+      return { ...x, isFastest, isSlowest };
+    });
   };
 
-  const renderColoristSvg = (perfs) => {
+  const renderColoristSvg = (perfs, chartId) => {
     if (!perfs.length) return '<p style="color:var(--muted);">Sem dados de coloristas.</p>';
-    const w = Math.max(560, perfs.length * 95 + 60), h = 210, pL = 38, pB = 50, pT = 28, pH = h - pT - pB;
+    const w = Math.max(560, perfs.length * 95 + 60), h = 215, pL = 38, pB = 50, pT = 30, pH = h - pT - pB;
     const maxM = Math.max(40, ...perfs.map((p) => p.avgSetup + 6));
     const gW = (w - pL - 20) / perfs.length;
-    return `<div class="svg-scroll"><svg viewBox="0 0 ${w} ${h}">${perfs.map((p, i) => {
+    return `<div class="svg-scroll"><svg id="${chartId}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${perfs.map((p, i) => {
       const cx = pL + i * gW + gW / 2, bH = (p.avgAcerto / maxM) * pH;
-      return `<rect x="${cx - 14}" y="${pT + pH - bH}" width="28" height="${Math.max(2, bH)}" rx="2" fill="${p.isBest ? '#16a34a' : '#1d4ed8'}" />` +
-        (p.isBest ? `<text x="${cx}" y="14" text-anchor="middle" font-size="9" font-weight="bold" fill="#16a34a">MELHOR GERAL</text>` : '') +
+      const fillCol = p.isFastest ? '#16a34a' : (p.isSlowest ? '#dc2626' : '#1d4ed8');
+      return `<rect x="${cx - 14}" y="${pT + pH - bH}" width="28" height="${Math.max(2, bH)}" rx="2" fill="${fillCol}" />` +
+        (p.isFastest ? `<text x="${cx}" y="14" text-anchor="middle" font-size="9" font-weight="bold" fill="#16a34a">MENOR TEMPO</text>` : '') +
+        (p.isSlowest ? `<text x="${cx}" y="14" text-anchor="middle" font-size="9" font-weight="bold" fill="#dc2626">MAIOR TEMPO</text>` : '') +
         `<text x="${cx}" y="${pT + pH - bH - 4}" text-anchor="middle" font-size="10" font-family="monospace" fill="currentColor">${p.avgAcerto}m</text>` +
         `<text x="${cx}" y="${pT + pH + 14}" text-anchor="middle" font-size="10" font-weight="bold" fill="currentColor">${esc(p.colorista.slice(0, 13))}</text>` +
         `<text x="${cx}" y="${pT + pH + 27}" text-anchor="middle" font-size="9" fill="#64748b">${esc(p.turno)} (${p.conf}%)</text>`;
-    }).join('')}</svg></div>`;
+    }).join('')}</svg></div>
+    <div class="no-print" style="margin-top:8px;display:flex;justify-content:flex-end;">
+      <button type="button" class="btn btn-blue" onclick="exportStandaloneSvgPng('${chartId}', 'desempenho-turnos-coloristas.png')">Exportar Gráfico (PNG)</button>
+    </div>`;
   };
 
   const renderDeltaCasaSvg = (sh) => {
@@ -408,7 +419,7 @@ function renderApp() {
       <div style="margin-top:8px;">OPs: <b class="mono">${s.ops}</b> · Setup Médio: <b class="mono">${s.avgSetup} min</b> · Δ Casa &ge; 3.0: <b class="mono text-danger">${s.highCasa} (Máx ${s.maxCasa.toFixed(1)})</b></div>
       <div style="margin-top:6px;color:var(--muted);">Mais demorada: ${s.slow ? `OP ${esc(s.slow.op)} (${esc(s.slow.cliente)}) - ${s.slow.tempoTotalSetupMin}m` : '—'}</div>
     </div>`).join('')}</div>
-    <div class="card"><strong>Coloristas por Turno — Tempo de Acerto &amp; Melhor Desenvolvimento</strong>${renderColoristSvg(perfs)}</div>
+    <div class="card"><strong>Coloristas por Turno — Menor Tempo e Maior Tempo de Acerto</strong>${renderColoristSvg(perfs, 'svg-turnos-coloristas')}</div>
     <div class="card"><strong>Deltas Altos na Saída da Casa de Tinta por Turno</strong>${renderDeltaCasaSvg(shifts)}</div>
     ${machineCards}`;
 
@@ -462,41 +473,49 @@ function renderApp() {
       </div>
     </div>
     <div class="card">
-      <strong>Relatório Consolidado por Período (${esc(periodTurno)})</strong>
+      <strong>Relatório - Perfomance Casa de Tintas · Consolidado por Período (${esc(periodTurno)})</strong>
       <p style="color:var(--muted);">OPs no filtro: ${pList.length} · Período: ${periodDateFrom || 'Início'} até ${periodDateTo || 'Atual'}</p>
-      <div style="margin-top:12px;"><strong>Coloristas por Turno (Melhor Desenvolvimento)</strong>${renderColoristSvg(pPerfs)}</div>
+      <div style="margin-top:12px;"><strong>Coloristas por Turno — Menor Tempo e Maior Tempo</strong>${renderColoristSvg(pPerfs, 'svg-periodo-coloristas')}</div>
       <div style="margin-top:16px;"><strong>Deltas Altos da Casa de Tinta por Turno</strong>${renderDeltaCasaSvg(pShifts)}</div>
+      <div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--border);text-align:center;font-size:11px;color:var(--muted);">Sistema desenvolvido por Henrique Pereira Lima</div>
     </div>`;
 }
 
-function openCodeModal() {
-  document.getElementById('code-modal').style.display = 'flex';
-  showCodeTab('index');
+function exportStandaloneSvgPng(svgId, fileName) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  const vb = svg.viewBox.baseVal;
+  const w = vb.width || 620, h = vb.height || 220;
+  const xml = new XMLSerializer().serializeToString(svg).replace(/currentColor/g, '#0f172a');
+  const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = function () {
+    const c = document.createElement('canvas');
+    c.width = (w + 40) * 2; c.height = (h + 70) * 2;
+    const ctx = c.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w + 40, h + 70);
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13px Arial';
+    ctx.fillText('Relatório - Perfomance Casa de Tintas', 20, 22);
+    ctx.drawImage(img, 20, 34, w, h);
+    ctx.fillStyle = '#64748b'; ctx.font = '10px Arial';
+    ctx.fillText('Sistema desenvolvido por Henrique Pereira Lima', 20, h + 56);
+    URL.revokeObjectURL(url);
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png'); a.download = fileName;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  };
+  img.src = url;
 }
-function closeCodeModal() {
-  document.getElementById('code-modal').style.display = 'none';
+
+function openTutorialModal() {
+  const m = document.getElementById('tutorial-modal');
+  if (m) m.style.display = 'flex';
 }
-async function showCodeTab(kind) {
-  ['index', 'script', 'style'].forEach((k) => {
-    const b = document.getElementById('code-tab-' + k);
-    if (b) { b.classList.toggle('btn-blue', k === kind); b.classList.toggle('btn-outline', k !== kind); }
-  });
-  const ta = document.getElementById('code-textarea');
-  const map = { index: 'index.html', script: 'script.js', style: 'style.css' };
-  ta.value = 'Carregando...';
-  try {
-    const res = await fetch(map[kind], { cache: 'no-store' });
-    ta.value = await res.text();
-  } catch (_) {
-    ta.value = 'Não foi possível carregar o arquivo.';
-  }
-}
-async function copyModalCode() {
-  const ta = document.getElementById('code-textarea');
-  const btn = document.getElementById('copy-code-btn');
-  try { await navigator.clipboard.writeText(ta.value); } catch (_) { ta.select(); document.execCommand('copy'); }
-  btn.textContent = 'Copiado!';
-  setTimeout(() => { btn.textContent = 'Copiar Código'; }, 2000);
+function closeTutorialModal() {
+  const m = document.getElementById('tutorial-modal');
+  if (m) m.style.display = 'none';
 }
 
 try {

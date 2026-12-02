@@ -1,23 +1,58 @@
+// ===== LOGIN RELATÓRIO - CASA DE TINTAS =====
+const LOGIN_PERMITIDO = "Admin";
+const SENHA_PERMITIDA = "adm-tintas2026";
+const PERFIL_PERMITIDO = "Casa de tintas";
+
+function estaLogadoRelatorio(){
+  return sessionStorage.getItem('relatorio_logado') === PERFIL_PERMITIDO;
+}
+function fazerLoginRelatorio(){
+  const usuario = document.getElementById('login-usuario')?.value.trim();
+  const senha = document.getElementById('login-senha')?.value;
+  const erro = document.getElementById('login-erro');
+  if(usuario && usuario.toLowerCase() === LOGIN_PERMITIDO.toLowerCase() && senha === SENHA_PERMITIDA){
+    sessionStorage.setItem('relatorio_logado', PERFIL_PERMITIDO);
+    document.getElementById('tela-login').style.display = 'none';
+    document.body.style.overflow = '';
+    if(erro) erro.textContent = '';
+    renderApp();
+  } else {
+    if(erro) erro.textContent = 'Login ou senha incorretos.';
+    const cs = document.getElementById('login-senha');
+    if(cs){ cs.value=''; cs.focus(); }
+  }
+}
+function sairRelatorio(){
+  if(!confirm('Sair do Relatório?')) return;
+  sessionStorage.removeItem('relatorio_logado');
+  location.reload();
+}
+window.addEventListener('load', ()=>{
+  if(!estaLogadoRelatorio()){
+    const t = document.getElementById('tela-login');
+    if(t) t.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  } else {
+    const t = document.getElementById('tela-login');
+    if(t) t.style.display = 'none';
+  }
+});
+
 // ACETECH EMBALAGENS — Relatório - Perfomance Casa de Tintas
 // Sistema desenvolvido por Henrique Pereira Lima
-
 const STORAGE_KEY = 'acetech_casa_tinta_standalone_v1';
 const THEME_KEY = 'acetech_casa_tinta_theme_v1';
 const DELTA_LIMIT = 3.0;
 const VISC_LIMIT = 30;
-
 let reports = [];
 let activeTab = 'overview';
 let selectedColorista = '';
 let periodDateFrom = '';
 let periodDateTo = '';
 let periodTurno = 'TODOS';
-
 if (window.pdfjsLib) {
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
-
 (function initIntro() {
   const overlay = document.getElementById('intro-overlay');
   const canvas = document.getElementById('intro-canvas');
@@ -49,7 +84,6 @@ if (window.pdfjsLib) {
   }
   loop();
 })();
-
 function enterApp() {
   const overlay = document.getElementById('intro-overlay');
   if (overlay) overlay.style.display = 'none';
@@ -91,7 +125,6 @@ function normalizeTurno(raw) {
   if (s.includes('geral')) return 'Geral';
   return '1º Turno';
 }
-
 async function parseFR032File(file) {
   const buf = await file.arrayBuffer();
   const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
@@ -183,7 +216,6 @@ async function parseFR032File(file) {
     stations, alerts
   };
 }
-
 async function handlePdfUpload(fileList) {
   const files = Array.from(fileList || []);
   const rejected = [];
@@ -242,8 +274,8 @@ function getFiltered() {
     return true;
   });
 }
-
 function renderApp() {
+  if(!estaLogadoRelatorio()) return;
   const list = getFiltered();
   const ov = document.getElementById('tab-overview');
   const tr = document.getElementById('tab-turnos');
@@ -384,7 +416,6 @@ function renderApp() {
   const pPerfs = buildColoristPerf(pList);
   me.innerHTML = `<div class="card no-print"><div class="period-controls"><div><label>Do dia</label><input type="date" value="${esc(periodDateFrom)}" onchange="periodDateFrom=this.value;renderApp()" /></div><div><label>Até o dia</label><input type="date" value="${esc(periodDateTo)}" onchange="periodDateTo=this.value;renderApp()" /></div><div><label>Turno para Impressão</label><select onchange="periodTurno=this.value;renderApp()"><option value="TODOS" ${periodTurno === 'TODOS' ? 'selected' : ''}>Todos os Turnos</option><option value="1º Turno" ${periodTurno === '1º Turno' ? 'selected' : ''}>1º Turno</option><option value="2º Turno" ${periodTurno === '2º Turno' ? 'selected' : ''}>2º Turno</option><option value="3º Turno" ${periodTurno === '3º Turno' ? 'selected' : ''}>3º Turno</option></select></div><div><button type="button" class="btn btn-blue" style="width:100%;" onclick="window.print()">Imprimir do Período</button></div></div></div><div class="card"><strong>Relatório - Perfomance Casa de Tintas · Consolidado por Período (${esc(periodTurno)})</strong><p style="color:var(--muted);">OPs no filtro: ${pList.length} · Período: ${periodDateFrom || 'Início'} até ${periodDateTo || 'Atual'}</p><div style="margin-top:12px;"><strong>Coloristas por Turno — Menor Tempo e Maior Tempo</strong>${renderColoristSvg(pPerfs, 'svg-periodo-coloristas')}</div><div style="margin-top:16px;"><strong>Deltas Altos da Casa de Tinta por Turno</strong>${renderDeltaCasaSvg(pShifts)}</div><div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--border);text-align:center;font-size:11px;color:var(--muted);">Sistema desenvolvido por Henrique Pereira Lima</div></div>`;
 }
-
 function exportStandaloneSvgPng(svgId, fileName) {
   const svg = document.getElementById(svgId);
   if (!svg) return;
@@ -430,7 +461,7 @@ try {
   if (Array.isArray(saved)) reports = saved;
 } catch (_) {}
 syncFilterOptions();
-renderApp();
+if(estaLogadoRelatorio()){ renderApp(); }
 
 // ===== INTEGRAÇÃO FIREBASE - FICHAS DO CONTROLE =====
 function _numFirebase(v){
@@ -476,8 +507,6 @@ function converterFichaParaReport(f, id){
     origemFirebase: true
   };
 }
-
-// ===== BUSCAR POR OP / SELECIONAR / EXCLUIR / PDF =====
 let fichasDisponiveis = {};
 function getFirebaseConfig(){
   return { apiKey: "AIzaSyBg962d3YVRI8marsy1X88jFj914tmGYLg", authDomain: "acetech-tintas.firebaseapp.com", databaseURL: "https://acetech-tintas-default-rtdb.firebaseio.com", projectId: "acetech-tintas", storageBucket: "acetech-tintas.firebasestorage.app", messagingSenderId: "466619613691", appId: "1:466619613691:web:88cc07b6d64bb7b12f0b5e" };

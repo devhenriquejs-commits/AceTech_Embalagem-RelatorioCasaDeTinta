@@ -1,3 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório - Performance Casa de Tintas | ACETECH</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--bg:#f1f5f9;--surface:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--blue:#1d4ed8}
+body.dark{--bg:#0f172a;--surface:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155}
+*{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:#0f172a;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{font-size:18px;margin:0} header p{font-size:12px;color:#cbd5e1;margin:2px 0 0}
+.btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-weight:700}
+.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue)} .btn-outline{background:transparent}
+.nav{display:flex;gap:6px;padding:10px 16px;flex-wrap:wrap;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.nav-tab{padding:8px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;cursor:pointer;color:var(--text)} .nav-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.container{padding:16px;max-width:1200px;margin:0 auto}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.filters input,.filters select{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.tab-panel{display:none} .tab-panel.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.kpi-title{font-size:12px;color:var(--muted)} .kpi-value{font-size:26px;font-weight:800;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:12px} th,td{border:1px solid var(--border);padding:7px;text-align:left} th{background:#f8fafc;color:#334155} body.dark th{background:#0f172a;color:#e2e8f0}
+.mono{font-family:monospace} .text-danger{color:#dc2626} .text-warn{color:#d97706} .text-ok{color:#16a34a}
+.dropzone{border:2px dashed var(--border);border-radius:12px;padding:16px;text-align:center;background:var(--surface);margin-bottom:14px}
+.alert-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px} .alert-card{border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px}
+.period-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.period-controls label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px} .period-controls input,.period-controls select{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px}
+.svg-scroll{overflow-x:auto} .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal-box{background:var(--surface);color:var(--text);width:min(700px,100%);max-height:90vh;overflow:auto;border-radius:12px;padding:16px}
+#intro-overlay{position:fixed;inset:0;background:#040407;z-index:2000;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;text-align:center;padding:20px}
+#intro-overlay canvas{position:absolute;inset:0;width:100%;height:100%}
+@media print{ .no-print,header,.nav,.filters{display:none!important} body{background:#fff} }
+</style>
+</head>
+<body>
+
 <!-- PAINEL DE LOGIN - RELATÓRIO - ACESSO RESTRITO -->
 <div id="tela-login" style="position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;align-items:center;justify-content:center;padding:16px;">
   <div style="background:#fff;width:min(360px,100%);border-radius:14px;padding:24px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);">
@@ -5,18 +44,91 @@
     <h2 style="margin:8px 0 0;color:#111;font-family:Arial;">ACETECH EMBALAGENS</h2>
     <p style="color:#666;font-size:13px;margin:6px 0 4px;">Relatório - Casa de Tintas</p>
     <p style="color:#1d4ed8;font-size:12px;font-weight:700;margin:0 0 16px;">ACESSO RESTRITO</p>
-
     <input id="login-usuario" type="text" placeholder="Login" autocomplete="off" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;margin-bottom:8px;box-sizing:border-box;">
     <input id="login-senha" type="password" placeholder="Senha" onkeydown="if(event.key==='Enter') fazerLoginRelatorio()" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px;box-sizing:border-box;">
-
     <button onclick="fazerLoginRelatorio()" style="width:100%;padding:12px;background:#1d4ed8;color:#fff;border:0;border-radius:8px;font-weight:800;cursor:pointer;">ENTRAR</button>
-
     <p id="login-erro" style="color:#dc2626;font-size:12px;min-height:16px;margin:10px 0 0;"></p>
     <p style="font-size:11px;color:#999;margin-top:12px;">Sistema desenvolvido por Henrique Pereira Lima</p>
   </div>
 </div>
 
-<!-- BOTÃO SAIR - COLA NO TOPO DO RELATÓRIO, DO LADO DO TÍTULO -->
-<div style="display:flex;justify-content:flex-end;padding:8px 12px;">
-  <button onclick="sairRelatorio()" style="padding:8px 12px;background:#fff;border:1px solid #ccc;border-radius:8px;cursor:pointer;font-weight:700;">🚪 Sair</button>
+<!-- INTRO -->
+<div id="intro-overlay">
+  <canvas id="intro-canvas"></canvas>
+  <div style="position:relative;z-index:2;">
+    <h1 style="font-size:32px;margin:0;">ACETECH EMBALAGENS</h1>
+    <p style="color:#cbd5e1;">Relatório - Performance Casa de Tintas</p>
+    <button onclick="enterApp()" style="padding:12px 28px;background:#1d4ed8;color:#fff;border:0;border-radius:8px;font-weight:800;cursor:pointer;margin-top:10px;">ENTRAR NO RELATÓRIO</button>
+  </div>
 </div>
+
+<header>
+  <div><h1>🎨 Relatório - Performance Casa de Tintas</h1><p>ACETECH EMBALAGENS • FR-032 • Sistema desenvolvido por Henrique Pereira Lima</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn" id="theme-toggle-btn" onclick="toggleDarkMode()">Modo Escuro</button>
+    <button class="btn" onclick="openTutorialModal()">❓ Como usar</button>
+    <button class="btn" onclick="buscarFichasControle()">🔍 Buscar Fichas do Controle</button>
+    <button class="btn" onclick="clearAllReports()">🗑️ Limpar Tela</button>
+    <button class="btn" onclick="sairRelatorio()" style="background:#dc2626;color:#fff;border-color:#dc2626;">🚪 Sair</button>
+  </div>
+</header>
+
+<nav class="nav">
+  <button class="nav-tab active" data-tab="overview" onclick="switchTab('overview')">Visão Geral</button>
+  <button class="nav-tab" data-tab="turnos" onclick="switchTab('turnos')">Turnos</button>
+  <button class="nav-tab" data-tab="estacoes" onclick="switchTab('estacoes')">Estações / Alertas</button>
+  <button class="nav-tab" data-tab="coloristas" onclick="switchTab('coloristas')">Coloristas</button>
+  <button class="nav-tab" data-tab="mensal" onclick="switchTab('mensal')">Mensal / Período</button>
+</nav>
+
+<div class="container">
+  <div class="filters no-print">
+    <input id="filter-search" placeholder="🔍 Buscar OP, Cliente, Produto..." oninput="renderApp()">
+    <select id="filter-turno" onchange="renderApp()"><option value="TODOS">Todos os Turnos</option><option value="1º Turno">1º Turno</option><option value="2º Turno">2º Turno</option><option value="3º Turno">3º Turno</option></select>
+    <select id="filter-colorista" onchange="renderApp()"><option value="TODOS">Todos os Coloristas</option></select>
+    <select id="filter-maquina" onchange="renderApp()"><option value="TODOS">Todas as Máquinas</option></select>
+    <select id="filter-mes" onchange="renderApp()"><option value="TODOS">Todos os Meses</option></select>
+  </div>
+
+  <input type="file" id="pdf-input" accept="application/pdf" multiple style="display:none" onchange="handlePdfUpload(this.files); this.value=''">
+  <div id="import-feedback" style="display:none;background:#ecfdf5;border:1px solid #86efac;padding:10px;border-radius:8px;margin-bottom:12px;"></div>
+  <div id="firebase-feedback" style="display:none;background:#eff6ff;border:1px solid #93c5fd;padding:10px;border-radius:8px;margin-bottom:12px;"></div>
+
+  <div id="tab-overview" class="tab-panel active"></div>
+  <div id="tab-turnos" class="tab-panel"></div>
+  <div id="tab-estacoes" class="tab-panel"></div>
+  <div id="tab-coloristas" class="tab-panel"></div>
+  <div id="tab-mensal" class="tab-panel"></div>
+</div>
+
+<!-- MODAL BUSCAR FICHAS -->
+<div id="modal-periodo" class="modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">Buscar Fichas do Controle</h3><button class="btn" onclick="fecharModalPeriodo()">✕</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0;">
+      <input id="buscar-op-filtro" placeholder="Filtrar OP / Cliente" oninput="filtrarListaOps()">
+      <input id="buscar-de" type="date" onchange="filtrarListaOps()"><input id="buscar-ate" type="date" onchange="filtrarListaOps()">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <button class="btn btn-blue" onclick="marcarTodasOps(true)">Marcar Todas</button>
+      <button class="btn" onclick="marcarTodasOps(false)">Desmarcar</button>
+      <button class="btn btn-blue" onclick="confirmarBuscarSelecionadas()">✅ Trazer Selecionadas</button>
+      <button class="btn" onclick="baixarPdfSelecionadas()">📄 PDF Selecionadas</button>
+      <button class="btn" onclick="excluirSelecionadasFirebase()" style="background:#dc2626;color:#fff;border-color:#dc2626;">🗑️ Excluir Selecionadas</button>
+    </div>
+    <div id="lista-ops-buscar"></div>
+  </div>
+</div>
+
+<!-- MODAL TUTORIAL -->
+<div id="tutorial-modal" class="modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;"><h3 style="margin:0;">Como usar</h3><button class="btn" onclick="closeTutorialModal()">✕</button></div>
+    <p><b>1.</b> Clique em <b>Buscar Fichas do Controle</b> e marque as OPs que quer no relatório.<br><b>2.</b> Ou importe PDFs FR-032 no botão Selecionar PDFs.<br><b>3.</b> Use os filtros de Turno, Colorista e Mês.<br><b>4.</b> Limites: Delta &lt; 3.0 e Viscosidade &lt; 30.</p>
+    <button class="btn btn-blue" onclick="closeTutorialModal()">Entendi</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

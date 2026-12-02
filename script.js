@@ -529,3 +529,81 @@ try {
 } catch (_) {}
 syncFilterOptions();
 renderApp();
+
+// ===== INTEGRAÇÃO FIREBASE - FICHAS DO CONTROLE =====
+function _numFirebase(v){
+  if(v===null||v===undefined||v==='') return null;
+  const n = parseFloat(String(v).replace(',','.').replace(/[^\d.-]/g,''));
+  return Number.isFinite(n) ? n : null;
+}
+function converterFichaParaReport(f, id){
+  const stations = (f.tintasCasaTinta || []).map((linha, idx)=>{
+    const arr = Array.isArray(linha) ? linha : [];
+    return {
+      estacao: idx+1,
+      cor: arr[0] || '',
+      fornecedor: arr[1] || '',
+      loteTinta: '',
+      deltaCasaTinta: _numFirebase(arr[2]),
+      deltaMaquina: _numFirebase(arr[3]),
+      viscosidade: _numFirebase(arr[4]),
+    };
+  });
+  while(stations.length < 8) stations.push({ estacao: stations.length+1, cor:'', fornecedor:'', loteTinta:'', deltaCasaTinta:null, deltaMaquina:null, viscosidade:null });
+  const tempoAcertoMin = parseMinutes(String(f.acertoMin||'0'));
+  const tempoAjusteMin = parseMinutes(String(f.ajusteMin||'0'));
+  let dataIso = f.data || '';
+  if(!dataIso && f.dataCriacao) dataIso = f.dataCriacao.slice(0,10);
+  if(!dataIso) dataIso = new Date().toISOString().slice(0,10);
+  const partes = dataIso.split('-');
+  const dataBr = partes.length===3 ? partes[2]+'/'+partes[1]+'/'+partes[0] : dataIso;
+  const mesAno = dataIso.slice(0,7);
+  const mesLabel = dataIso.slice(5,7)+'/'+dataIso.slice(0,4);
+  const maquina = (f.maquina||'').includes('Grandes') ? 'Comexi Grandes Formatos' : 'Comexi';
+  const turno = f.turno || '1º Turno';
+  const alerts = [];
+  stations.forEach(s=>{
+    if(s.deltaMaquina!==null && s.deltaMaquina>=3.0) alerts.push({ severidade: s.deltaMaquina>3.0?'Crítico':'Atenção', msg:`Estação ${s.estacao} (${s.cor||'Tinta'}) chegou na máquina com Delta Máquina ${s.deltaMaquina} (>= 3.0)` });
+    if(s.deltaCasaTinta!==null && s.deltaCasaTinta>=3.0) alerts.push({ severidade: s.deltaCasaTinta>3.0?'Crítico':'Atenção', msg:`Estação ${s.estacao} (${s.cor||'Tinta'}) saiu da Casa de Tinta para a máquina com Delta ${s.deltaCasaTinta} (>= 3.0)` });
+    if(s.viscosidade!==null && s.viscosidade>=30) alerts.push({ severidade:'Crítico', msg:`Estação ${s.estacao} (${s.cor||'Tinta'}) Viscosidade ${s.viscosidade}s (>= 30)` });
+  });
+  return {
+    id: 'firebase-'+id,
+    fileName: 'Ficha do Controle - OP '+(f.op||''),
+    cliente: f.cliente || 'Não informado',
+    produto: f.produto || 'Não informado',
+    op: f.op || 'S/N',
+    dataBr, dataIso, mesAno, mesLabel, turno, maquina,
+    colorista: f.colorista || 'Não informado',
+    observacoes: (f.obs||'') + (f.acertoCores? ' | Acerto: '+f.acertoCores : '') + (f.ajusteCores? ' | Ajuste: '+f.ajusteCores : ''),
+    tempoAcertoMin, tempoAjusteMin,
+    tempoTotalSetupMin: tempoAcertoMin + tempoAjusteMin,
+    stations, alerts,
+    origemFirebase: true
+  };
+}
+async function buscarFichasControle(){
+  const fb = document.getElementById('firebase-feedback');
+  if(fb){ fb.style.display='block'; fb.innerHTML='🔄 Buscando fichas do Controle...'; }
+  try{
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    const { getDatabase, ref, get } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+    const firebaseConfig = { apiKey: "AIzaSyBg962d3YVRI8marsy1X88jFj914tmGYLg", authDomain: "acetech-tintas.firebaseapp.com", databaseURL: "https://acetech-tintas-default-rtdb.firebaseio.com", projectId: "acetech-tintas", storageBucket: "acetech-tintas.firebasestorage.app", messagingSenderId: "466619613691", appId: "1:466619613691:web:88cc07b6d64bb7b12f0b5e" };
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const snap = await get(ref(db,'fichas'));
+    const val = snap.val() || {};
+    const ids = Object.keys(val);
+    let novos = 0;
+    ids.forEach(id=>{
+      if(reports.some(r=> r.id === 'firebase-'+id)) return;
+      reports.unshift(converterFichaParaReport(val[id], id));
+      novos++;
+    });
+    saveAndRefresh();
+    if(fb) fb.innerHTML = `✅ <b>${novos} ficha(s) nova(s)</b> puxadas do Controle! Total agora: ${reports.length} relatórios. Se já tinha puxado antes, ele não duplica.`;
+  }catch(e){
+    console.error(e);
+    if(fb) fb.innerHTML = '❌ Erro ao buscar: '+e.message;
+  }
+}

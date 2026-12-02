@@ -89,11 +89,9 @@ table{width:100%;border-collapse:collapse;font-size:12px} th,td{border:1px solid
     <select id="filter-maquina" onchange="renderApp()"><option value="TODOS">Todas as Máquinas</option></select>
     <select id="filter-mes" onchange="renderApp()"><option value="TODOS">Todos os Meses</option></select>
   </div>
-
   <input type="file" id="pdf-input" accept="application/pdf" multiple style="display:none" onchange="handlePdfUpload(this.files); this.value=''">
   <div id="import-feedback" style="display:none;background:#ecfdf5;border:1px solid #86efac;padding:10px;border-radius:8px;margin-bottom:12px;"></div>
   <div id="firebase-feedback" style="display:none;background:#eff6ff;border:1px solid #93c5fd;padding:10px;border-radius:8px;margin-bottom:12px;"></div>
-
   <div id="tab-overview" class="tab-panel active"></div>
   <div id="tab-turnos" class="tab-panel"></div>
   <div id="tab-estacoes" class="tab-panel"></div>
@@ -124,7 +122,7 @@ table{width:100%;border-collapse:collapse;font-size:12px} th,td{border:1px solid
 <div id="tutorial-modal" class="modal">
   <div class="modal-box">
     <div style="display:flex;justify-content:space-between;"><h3 style="margin:0;">Como usar</h3><button class="btn" onclick="closeTutorialModal()">✕</button></div>
-    <p><b>1.</b> Clique em <b>Buscar Fichas do Controle</b> e marque as OPs que quer no relatório.<br><b>2.</b> Ou importe PDFs FR-032 no botão Selecionar PDFs.<br><b>3.</b> Use os filtros de Turno, Colorista e Mês.<br><b>4.</b> Limites: Delta &lt; 3.0 e Viscosidade &lt; 30.</p>
+    <p><b>1.</b> Clique em <b>Buscar Fichas do Controle</b> e marque as OPs.<br><b>2.</b> Ou importe PDFs FR-032.<br><b>3.</b> Use os filtros.<br><b>4.</b> Limites: Delta &lt; 3.0 e Viscosidade &lt; 30.<br><b>5.</b> No PDF, imprima em <b>A3 + Paisagem</b>.</p>
     <button class="btn btn-blue" onclick="closeTutorialModal()">Entendi</button>
   </div>
 </div>

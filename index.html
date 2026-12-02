@@ -52,6 +52,7 @@
       <a href="https://devhenriquejs-commits.github.io/Menu-ComexiImpressao/" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Voltar ao Menu</a>
       <button type="button" class="btn btn-outline" onclick="openTutorialModal()">Como Usar</button>
       <button type="button" id="theme-toggle-btn" class="btn btn-outline" onclick="toggleDarkMode()">Modo Escuro</button>
+      <button type="button" class="btn" style="background:#16a34a;color:#fff;border-color:#16a34a;font-weight:900" onclick="buscarFichasControle()">🟢 Buscar Fichas do Controle</button>
       <button type="button" class="btn btn-blue" onclick="document.getElementById('pdf-input').click()">Importar PDFs</button>
       <input type="file" id="pdf-input" accept=".pdf,application/pdf" multiple hidden onchange="handlePdfUpload(this.files)" />
     </div>
@@ -79,6 +80,7 @@
     </section>
 
     <div id="import-feedback" class="feedback-box no-print" style="display:none;"></div>
+    <div id="firebase-feedback" class="feedback-box no-print" style="display:none;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46"></div>
 
     <section id="tab-overview" class="tab-panel active"></section>
     <section id="tab-turnos" class="tab-panel"></section>
@@ -100,6 +102,7 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;line-height:1.5;">
         <div class="mob-card"><strong>1. Importar PDFs (FR-032):</strong> Clique em "Importar PDFs" e selecione um ou vários arquivos PDF no padrão oficial FR-032.</div>
+        <div class="mob-card"><strong>1B. Buscar Fichas do Controle (NOVO):</strong> Clique em "Buscar Fichas do Controle" para puxar automaticamente todas as fichas enviadas direto do Controle de Processo, sem precisar de PDF.</div>
         <div class="mob-card"><strong>2. Delta Casa de Tinta vs. Delta Máquina:</strong> O <b>Delta Casa de Tinta</b> é o Delta com que a tinta sai da Casa de Tinta para ir para a máquina; o <b>Delta Máquina</b> é a maneira como o Delta chegou na máquina. Ambos devem ficar abaixo de 3.0 e a Viscosidade abaixo de 30.</div>
         <div class="mob-card"><strong>3. Turnos &amp; Máquinas:</strong> Separa 1º, 2º e 3º Turno, destaca Menor Tempo e Maior Tempo nos gráficos e permite exportar o gráfico em PNG clicando em "Exportar Gráfico (PNG)".</div>
         <div class="mob-card"><strong>4. Estações &amp; Alertas:</strong> Audita cada estação (Nº 1 a 8), alertas críticos, desperdícios e observações dos coloristas.</div>

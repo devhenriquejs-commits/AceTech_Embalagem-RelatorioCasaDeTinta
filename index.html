@@ -39,7 +39,6 @@
         <text x="115" y="40" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="8.5" letter-spacing="2.2" fill="currentColor" opacity="0.72">EMBALAGENS</text>
       </svg>
     </div>
-
     <nav class="topnav">
       <button type="button" class="nav-tab active" data-tab="overview" onclick="switchTab('overview')">Visão Geral</button>
       <button type="button" class="nav-tab" data-tab="turnos" onclick="switchTab('turnos')">Turnos &amp; Máquinas</button>
@@ -47,7 +46,6 @@
       <button type="button" class="nav-tab" data-tab="coloristas" onclick="switchTab('coloristas')">Coloristas</button>
       <button type="button" class="nav-tab" data-tab="mensal" onclick="switchTab('mensal')">Relatório por Período</button>
     </nav>
-
     <div class="top-actions">
       <a href="https://devhenriquejs-commits.github.io/Menu-ComexiImpressao/" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Voltar ao Menu</a>
       <button type="button" class="btn btn-outline" onclick="openTutorialModal()">Como Usar</button>
@@ -102,11 +100,49 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;line-height:1.5;">
         <div class="mob-card"><strong>1. Importar PDFs (FR-032):</strong> Clique em "Importar PDFs" e selecione um ou vários arquivos PDF no padrão oficial FR-032.</div>
-        <div class="mob-card"><strong>1B. Buscar Fichas do Controle (NOVO):</strong> Clique em "Buscar Fichas do Controle" para puxar automaticamente todas as fichas enviadas direto do Controle de Processo, sem precisar de PDF.</div>
+        <div class="mob-card"><strong>1B. Buscar Fichas do Controle (NOVO):</strong> Clique em "Buscar Fichas do Controle", filtre por período ou OP, marque só as OPs que quer e clique em TRAZER SELECIONADAS.</div>
         <div class="mob-card"><strong>2. Delta Casa de Tinta vs. Delta Máquina:</strong> O <b>Delta Casa de Tinta</b> é o Delta com que a tinta sai da Casa de Tinta para ir para a máquina; o <b>Delta Máquina</b> é a maneira como o Delta chegou na máquina. Ambos devem ficar abaixo de 3.0 e a Viscosidade abaixo de 30.</div>
         <div class="mob-card"><strong>3. Turnos &amp; Máquinas:</strong> Separa 1º, 2º e 3º Turno, destaca Menor Tempo e Maior Tempo nos gráficos e permite exportar o gráfico em PNG clicando em "Exportar Gráfico (PNG)".</div>
         <div class="mob-card"><strong>4. Estações &amp; Alertas:</strong> Audita cada estação (Nº 1 a 8), alertas críticos, desperdícios e observações dos coloristas.</div>
         <div class="mob-card"><strong>5. Impressão Individual e por Período:</strong> Imprima o relatório de um colorista ou escolha "Do dia" até "Até o dia" e o turno desejado na aba Relatório por Período.</div>
+        <div class="mob-card"><strong>6. PDF e Excluir:</strong> Na lista, clique em 📄 PDF para salvar a ficha no computador antes de apagar. Clique em 🗑️ para apagar só da tela. Para apagar pra sempre, use EXCLUIR dentro do Buscar Fichas.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BUSCAR / SELECIONAR OPS -->
+  <div id="modal-periodo" class="modal-backdrop no-print" style="display:none;">
+    <div class="modal-card" style="width:min(680px,100%);max-height:90vh;overflow:auto;">
+      <div class="modal-head">
+        <strong>Buscar Fichas do Controle - Escolher OPs</strong>
+        <button type="button" class="btn btn-outline" onclick="fecharModalPeriodo()">Fechar</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label style="font-size:11px;color:var(--muted);font-weight:600;">Do dia (deixe vazio p/ ver todas)</label>
+            <input type="date" id="buscar-de" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);">
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--muted);font-weight:600;">Até o dia (deixe vazio p/ ver todas)</label>
+            <input type="date" id="buscar-ate" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);">
+          </div>
+        </div>
+        <input type="text" id="buscar-op-filtro" placeholder="Filtrar por OP, cliente ou produto... Ex: 12345" oninput="filtrarListaOps()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" onclick="carregarListaOps()">🔍 CARREGAR LISTA DO CONTROLE</button>
+          <button type="button" class="btn btn-outline" onclick="marcarTodasOps(true)">Marcar Todas</button>
+          <button type="button" class="btn btn-outline" onclick="marcarTodasOps(false)">Desmarcar Todas</button>
+        </div>
+        <div id="lista-ops-buscar" style="border:1px solid var(--border);border-radius:6px;max-height:280px;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;">
+          <p style="color:var(--muted);margin:0;">Clique em CARREGAR LISTA para ver as OPs que estão no Controle.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-blue" style="flex:1;padding:10px;" onclick="confirmarBuscarSelecionadas()">✅ TRAZER SELECIONADAS P/ RELATÓRIO</button>
+          <button type="button" class="btn" style="flex:1;padding:10px;background:#7c3aed;color:#fff;border-color:#7c3aed;" onclick="baixarPdfSelecionadas()">📄 BAIXAR PDF DAS SELECIONADAS</button>
+        </div>
+        <button type="button" class="btn" style="width:100%;padding:10px;background:#dc2626;color:#fff;border-color:#dc2626;" onclick="excluirSelecionadasFirebase()">🗑️ EXCLUIR SELECIONADAS (Apaga do Controle também)</button>
+        <p style="font-size:11px;color:var(--muted);margin:0;">⚠️ <b>Antes de excluir:</b> clique em BAIXAR PDF DAS SELECIONADAS para salvar no computador. Depois que excluir do Firebase, não tem como recuperar.</p>
       </div>
     </div>
   </div>
